@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProNotes</title>
+    <style>
+        /* 1. THEME & VARIABLES */
+        :root {
+            --bg-primary: #121212;
+            --bg-secondary: #1e1e1e;
+            --bg-tertiary: #2a2a2a;
+            --bg-modal: rgba(0, 0, 0, 0.7);
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --accent-primary: #6200ee;
+            --accent-secondary: #03dac6;
+            --border-color: #333;
+            --shadow-color: rgba(0, 0, 0, 0.4);
+
+            /* Note Colors */
+            --note-color-1: #ffab91; /* Coral */
+            --note-color-2: #fff59d; /* Yellow */
+            --note-color-3: #a7ffeb; /* Teal */
+            --note-color-4: #cf94da; /* Lavender */
+            --note-color-5: #81d4fa; /* Blue */
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #e0e0e0;
+            --bg-modal: rgba(0, 0, 0, 0.4);
+            --text-primary: #212121;
+            --text-secondary: #757575;
+            --accent-primary: #6200ee;
+            --accent-secondary: #03dac6;
+            --border-color: #ddd;
+            --shadow-color: rgba(0, 0, 0, 0.15);
+        }
+
+        /* 2. GENERAL STYLES & LAYOUT */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        /* 3. HEADER */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            position: sticky;
+            top: 0;
+            background-color: var(--bg-primary);
+            z-index: 10;
+        }
+        
+        header h1 {
+            font-size: 24px;
+        }
+
+        .header-icons {
+            display: flex;
+            gap: 16px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px;
+        }
+        .icon-btn:hover { color: var(--text-primary); }
+        .icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+        
+        #search-bar {
+            display: none;
+            width: 100%;
+            padding: 10px 16px;
+            margin-top: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+        
+        #search-bar:focus { outline: 2px solid var(--accent-primary); }
+
+        /* 4. NOTES GRID & CARDS */
+        #notes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 16px;
+            padding: 16px 0 80px 0; /* Padding for FAB */
+        }
+        
+        #notes-grid.list-view {
+            grid-template-columns: 1fr;
+        }
+        
+        .note-card {
+            background-color: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            border-top: 4px solid var(--note-color-1); /* Default color */
+            box-shadow: 0 4px 12px var(--shadow-color);
+            transition: transform 0.2s, box-shadow 0.2s;
+            overflow: hidden;
+        }
+        .note-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 16px var(--shadow-color);
+        }
+
+        .note-card h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .note-card p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 5;
+            -webkit-box-orient: vertical;  
+            overflow: hidden;
+        }
+        
+        .note-card.locked .note-content {
+            display: none;
+        }
+        
+        .note-card.locked .lock-icon {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px 0;
+        }
+
+        .note-card .lock-icon svg {
+            width: 32px;
+            height: 32px;
+            fill: var(--text-secondary);
+        }
+        
+        .lock-icon { display: none; }
+
+        /* 5. FLOATING ACTION BUTTON (FAB) */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 56px;
+            height: 56px;
+            background-color: var(--accent-primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 28px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 6px 12px var(--shadow-color);
+            cursor: pointer;
+            z-index: 100;
+            transition: transform 0.2s;
+        }
+        .fab:hover { transform: scale(1.05); }
+
+        /* 6. MODALS */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-modal);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .modal.visible {
+            display: flex;
+            opacity: 1;
+        }
+        
+        .modal-content {
+            background-color: var(--bg-secondary);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px var(--shadow-color);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        /* Note Edit/Add Modal */
+        #note-modal .modal-content {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .modal-input, .modal-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        .modal-textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        #color-palette {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .color-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .color-dot.selected {
+            border-color: var(--accent-secondary);
+            transform: scale(1.1);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 16px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-primary);
+            color: white;
+        }
+        .btn-primary:hover { background-color: #7b1fa2; }
+
+        .btn-danger {
+            background-color: #d32f2f;
+            color: white;
+        }
+        .btn-danger:hover { background-color: #c62828; }
+        
+        #delete-note-btn { display: none; }
+
+        /* Note View Modal */
+        #view-modal .modal-content {
+            background-color: var(--bg-primary);
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .view-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 16px;
+        }
+
+        #view-note-title {
+            font-size: 28px;
+            margin-bottom: 16px;
+        }
+        
+        #view-note-content {
+            flex-grow: 1;
+            font-size: 18px;
+            line-height: 1.6;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        /* Settings Modal */
+        #settings-menu .setting-item {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        #settings-menu .setting-item:last-child { border-bottom: none; }
+        #settings-menu .setting-item:hover { background-color: var(--bg-tertiary); }
+        #settings-menu .setting-item svg { width: 24px; height: 24px; fill: var(--text-secondary); }
+
+        /* Password Modal */
+        #password-modal .modal-content { text-align: center; }
+        #password-modal h3 { margin-bottom: 16px; }
+        #password-input { margin-bottom: 16px; }
+
+        /* 7. ONBOARDING TUTORIAL */
+        .tutorial-highlight {
+            position: relative;
+            z-index: 2001; /* Above tutorial overlay */
+            box-shadow: 0 0 0 9999px var(--bg-modal);
+            border-radius: 8px;
+        }
+        
+        #tutorial-overlay {
+            z-index: 2000;
+            justify-content: center;
+            align-items: flex-start;
+            pointer-events: none; /* Let clicks pass through to Next button */
+        }
+        
+        #tutorial-box {
+            position: absolute;
+            background-color: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            pointer-events: all; /* Allow interaction with the box itself */
+            max-width: 300px;
+            text-align: center;
+        }
+
+        #tutorial-box p { margin-bottom: 16px; }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="app-container">
+        <!-- HEADER -->
+        <header>
+            <h1 id="app-title">ProNotes</h1>
+            <div class="header-icons">
+                <button class="icon-btn" id="search-icon" aria-label="Search Notes">
+                    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                </button>
+                <button class="icon-btn" id="view-toggle-icon" aria-label="Toggle View">
+                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                </button>
+                <button class="icon-btn" id="settings-icon" aria-label="Settings">
+                    <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                </button>
+            </div>
+        </header>
+        <input type="text" id="search-bar" placeholder="Search notes...">
+
+        <!-- NOTES GRID -->
+        <main id="notes-grid"></main>
+    </div>
+
+    <!-- FLOATING ACTION BUTTON -->
+    <button id="fab-add-note" class="fab" aria-label="Add new note">+</button>
+
+    <!-- NOTE EDIT/ADD MODAL -->
+    <div id="note-modal" class="modal">
+        <div class="modal-content">
+            <input type="hidden" id="note-id-input">
+            <input type="text" id="note-title-input" class="modal-input" placeholder="Title">
+            <textarea id="note-content-input" class="modal-textarea" placeholder="Take a note..."></textarea>
+            <div id="color-palette"></div>
+            <div class="modal-actions">
+                <button id="delete-note-btn" class="btn btn-danger">Delete</button>
+                <button id="save-note-btn" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTE VIEW MODAL -->
+    <div id="view-modal" class="modal">
+        <div class="modal-content">
+            <div class="view-header">
+                <button id="view-back-btn" class="icon-btn">
+                    <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                </button>
+                <div class="header-icons">
+                    <button id="view-share-btn" class="icon-btn">
+                        <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3s3-1.34 3-3-1.34-3-3-3z"/></svg>
+                    </button>
+                    <button id="view-copy-btn" class="icon-btn">
+                         <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                    </button>
+                    <button id="view-lock-btn" class="icon-btn">
+                        <!-- Lock/Unlock icon will be injected by JS -->
+                    </button>
+                    <button id="view-edit-btn" class="icon-btn">
+                        <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                    </button>
+                </div>
+            </div>
+            <h2 id="view-note-title"></h2>
+            <p id="view-note-content"></p>
+        </div>
+    </div>
+    
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="modal">
+        <div id="settings-menu" class="modal-content">
+            <!-- Items injected by JS -->
+        </div>
+    </div>
+
+    <!-- PASSWORD MODAL -->
+    <div id="password-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="password-prompt-title">Enter Master Password</h3>
+            <input type="password" id="password-input" class="modal-input" placeholder="Password">
+            <button id="password-submit-btn" class="btn btn-primary">Submit</button>
+        </div>
+    </div>
+
+    <!-- TUTORIAL OVERLAY -->
+    <div id="tutorial-overlay" class="modal">
+        <div id="tutorial-box">
+            <p id="tutorial-text"></p>
+            <button id="tutorial-next-btn" class="btn btn-primary">Next</button>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DOM Elements ---
+        const body = document.body;
+        const notesGrid = document.getElementById('notes-grid');
+        const fab = document.getElementById('fab-add-note');
+        
+        // Modals
+        const noteModal = document.getElementById('note-modal');
+        const viewModal = document.getElementById('view-modal');
+        const settingsModal = document.getElementById('settings-modal');
+        const passwordModal = document.getElementById('password-modal');
+        
+        // Header
+        const searchIcon = document.getElementById('search-icon');
+        const searchBar = document.getElementById('search-bar');
+        const viewToggleIcon = document.getElementById('view-toggle-icon');
+        const settingsIcon = document.getElementById('settings-icon');
+
+        // Note Modal Elements
+        const noteIdInput = document.getElementById('note-id-input');
+        const noteTitleInput = document.getElementById('note-title-input');
+        const noteContentInput = document.getElementById('note-content-input');
+        const colorPaletteContainer = document.getElementById('color-palette');
+        const saveNoteBtn = document.getElementById('save-note-btn');
+        const deleteNoteBtn = document.getElementById('delete-note-btn');
+
+        // View Modal Elements
+        const viewBackBtn = document.getElementById('view-back-btn');
+        const viewNoteTitle = document.getElementById('view-note-title');
+        const viewNoteContent = document.getElementById('view-note-content');
+        const viewShareBtn = document.getElementById('view-share-btn');
+        const viewCopyBtn = document.getElementById('view-copy-btn');
+        const viewLockBtn = document.getElementById('view-lock-btn');
+        const viewEditBtn = document.getElementById('view-edit-btn');
+        
+        // Password Modal Elements
+        const passwordPromptTitle = document.getElementById('password-prompt-title');
+        const passwordInput = document.getElementById('password-input');
+        const passwordSubmitBtn = document.getElementById('password-submit-btn');
+
+        // Tutorial Elements
+        const tutorialOverlay = document.getElementById('tutorial-overlay');
+        const tutorialBox = document.getElementById('tutorial-box');
+        const tutorialText = document.getElementById('tutorial-text');
+        const tutorialNextBtn = document.getElementById('tutorial-next-btn');
+
+        // --- State & Constants ---
+        let notes = [];
+        let settings = {};
+        let currentNoteId = null;
+        let passwordCallback = null;
+        
+        const NOTE_COLORS = ['#ffab91', '#fff59d', '#a7ffeb', '#cf94da', '#81d4fa'];
+        const ICONS = {
+            grid: '<svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>',
+            list: '<svg viewBox="0 0 24 24"><path d="M3 13h18v-2H3v2zm0 4h18v-2H3v2zm0-8h18V7H3v2z"/></svg>',
+            lock: '<svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>',
+            unlock: '<svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h2c0-1.66 1.34-3 3-3s3 1.34 3 3v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>',
+        };
+
+        // --- LocalStorage ---
+        const storage = {
+            getNotes: () => JSON.parse(localStorage.getItem('proNotes-notes') || '[]'),
+            saveNotes: notes => localStorage.setItem('proNotes-notes', JSON.stringify(notes)),
+            getSettings: () => JSON.parse(localStorage.getItem('proNotes-settings') || '{}'),
+            saveSettings: settings => localStorage.setItem('proNotes-settings', JSON.stringify(settings)),
+        };
+
+        // --- Core Functions ---
+        function init() {
+            notes = storage.getNotes();
+            settings = storage.getSettings();
+            applyDefaultSettings();
+            applySettings();
+            renderNotes();
+            setupEventListeners();
+            buildColorPalette();
+            checkFirstLaunch();
+        }
+        
+        function applyDefaultSettings() {
+            const defaults = {
+                theme: 'dark',
+                sort: 'date_desc',
+                view: 'grid',
+                masterPassword: null,
+            };
+            settings = { ...defaults, ...settings };
+            storage.saveSettings(settings);
+        }
+        
+        function applySettings() {
+            // Theme
+            body.setAttribute('data-theme', settings.theme);
+            // View
+            viewToggleIcon.innerHTML = settings.view === 'grid' ? ICONS.list : ICONS.grid;
+            notesGrid.classList.toggle('list-view', settings.view === 'list');
+        }
+        
+        function renderNotes() {
+            const searchTerm = searchBar.value.toLowerCase();
+            let filteredNotes = notes;
+
+            if (searchTerm) {
+                filteredNotes = notes.filter(note => 
+                    !note.locked && (note.title.toLowerCase().includes(searchTerm) || note.content.toLowerCase().includes(searchTerm))
+                );
+            }
+            
+            // Sorting
+            filteredNotes.sort((a, b) => {
+                switch(settings.sort) {
+                    case 'date_asc': return a.id - b.id;
+                    case 'color': return NOTE_COLORS.indexOf(a.color) - NOTE_COLORS.indexOf(b.color);
+                    case 'date_desc':
+                    default: return b.id - a.id;
+                }
+            });
+
+            notesGrid.innerHTML = '';
+            if (filteredNotes.length === 0) {
+                notesGrid.innerHTML = `<p style="color: var(--text-secondary); grid-column: 1 / -1; text-align: center;">No notes found. Tap '+' to create one!</p>`;
+                return;
+            }
+
+            filteredNotes.forEach(note => {
+                const noteEl = document.createElement('div');
+                noteEl.classList.add('note-card');
+                noteEl.dataset.id = note.id;
+                noteEl.style.borderTopColor = note.color;
+
+                if (note.locked) {
+                    noteEl.classList.add('locked');
+                    noteEl.innerHTML = `
+                        <h3>${note.title}</h3>
+                        <div class="lock-icon">${ICONS.lock}</div>
+                    `;
+                } else {
+                    noteEl.innerHTML = `
+                        <h3>${note.title}</h3>
+                        <p class="note-content">${note.content}</p>
+                    `;
+                }
+                notesGrid.appendChild(noteEl);
+            });
+        }
+        
+        function buildColorPalette() {
+            colorPaletteContainer.innerHTML = '';
+            NOTE_COLORS.forEach(color => {
+                const dot = document.createElement('div');
+                dot.classList.add('color-dot');
+                dot.style.backgroundColor = color;
+                dot.dataset.color = color;
+                colorPaletteContainer.appendChild(dot);
+            });
+        }
+
+        // --- CRUD ---
+        function saveNote() {
+            const id = noteIdInput.value ? Number(noteIdInput.value) : Date.now();
+            const title = noteTitleInput.value.trim() || 'Untitled';
+            const content = noteContentInput.value.trim();
+            const color = colorPaletteContainer.querySelector('.selected')?.dataset.color || NOTE_COLORS[0];
+            
+            const existingNoteIndex = notes.findIndex(n => n.id === id);
+
+            if (existingNoteIndex > -1) { // Update
+                notes[existingNoteIndex] = { ...notes[existingNoteIndex], title, content, color };
+            } else { // Create
+                notes.push({ id, title, content, color, locked: false });
+            }
+            
+            storage.saveNotes(notes);
+            renderNotes();
+            closeNoteModal();
+        }
+
+        function deleteNote() {
+            if (confirm('Are you sure you want to delete this note?')) {
+                const id = Number(noteIdInput.value);
+                notes = notes.filter(n => n.id !== id);
+                storage.saveNotes(notes);
+                renderNotes();
+                closeNoteModal();
+            }
+        }
+
+        // --- Modals ---
+        function openNoteModal(note = null) {
+            noteIdInput.value = note ? note.id : '';
+            noteTitleInput.value = note ? note.title : '';
+            noteContentInput.value = note ? note.content : '';
+            
+            // Color palette
+            const selectedColor = note ? note.color : NOTE_COLORS[0];
+            [...colorPaletteContainer.children].forEach(dot => {
+                dot.classList.toggle('selected', dot.dataset.color === selectedColor);
+            });
+            
+            deleteNoteBtn.style.display = note ? 'block' : 'none';
+            noteModal.classList.add('visible');
+            noteTitleInput.focus();
+        }
+        
+        function closeNoteModal() {
+            noteModal.classList.remove('visible');
+        }
+        
+        function openViewModal(note) {
+            currentNoteId = note.id;
+            viewNoteTitle.textContent = note.title;
+            viewNoteContent.textContent = note.content;
+            viewModal.style.borderTop = `4px solid ${note.color}`;
+            updateViewLockIcon(note.locked);
+            viewModal.classList.add('visible');
+        }
+
+        function closeViewModal() {
+            viewModal.classList.remove('visible');
+            currentNoteId = null;
+        }
+        
+        function openSettingsModal() {
+            const sortLabels = {
+                date_desc: 'Newest First',
+                date_asc: 'Oldest First',
+                color: 'By Color'
+            };
+            
+            document.getElementById('settings-menu').innerHTML = `
+                <div class="setting-item" data-action="theme">
+                    <svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5 9c0-1.66 1.34-3 3-3s3 1.34 3 3-1.34 3-3 3-3-1.34-3-3z"/></svg>
+                    <span>Toggle Theme (${settings.theme === 'dark' ? 'Light' : 'Dark'})</span>
+                </div>
+                <div class="setting-item" data-action="sort">
+                    <svg viewBox="0 0 24 24"><path d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z"/></svg>
+                    <span>Sort By: ${sortLabels[settings.sort]}</span>
+                </div>
+                <div class="setting-item" data-action="password">
+                    <svg viewBox="0 0 24 24"><path d="M20 8h-3V6.22c0-2.61-1.91-4.94-4.51-5.19C9.51.74 7 3.08 7 6v2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"/></svg>
+                    <span>${settings.masterPassword ? 'Change' : 'Set'} Master Password</span>
+                </div>
+                <div class="setting-item" data-action="backup">
+                    <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
+                    <span>Backup / Restore</span>
+                </div>
+                <div class="setting-item" data-action="delete-all">
+                    <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    <span style="color: #d32f2f;">Delete All Notes</span>
+                </div>
+            `;
+            settingsModal.classList.add('visible');
+        }
+
+        function closeSettingsModal() {
+            settingsModal.classList.remove('visible');
+        }
+
+        function openPasswordModal(title, callback) {
+            passwordPromptTitle.textContent = title;
+            passwordInput.value = '';
+            passwordCallback = callback;
+            passwordModal.classList.add('visible');
+            passwordInput.focus();
+        }
+
+        function closePasswordModal() {
+            passwordModal.classList.remove('visible');
+        }
+
+        // --- Feature Logic ---
+        function handleNoteClick(e) {
+            const card = e.target.closest('.note-card');
+            if (!card) return;
+
+            const noteId = Number(card.dataset.id);
+            const note = notes.find(n => n.id === noteId);
+            
+            if (note.locked) {
+                if (!settings.masterPassword) {
+                    alert('You need to set a master password in Settings to unlock notes.');
+                    return;
+                }
+                openPasswordModal('Enter Password to View', password => {
+                    if (password === settings.masterPassword) {
+                        openViewModal(note);
+                    } else {
+                        alert('Incorrect password.');
+                    }
+                });
+            } else {
+                openViewModal(note);
+            }
+        }
+
+        function handleSettingsAction(e) {
+            const item = e.target.closest('.setting-item');
+            if (!item) return;
+            const action = item.dataset.action;
+
+            switch(action) {
+                case 'theme':
+                    settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+                    storage.saveSettings(settings);
+                    applySettings();
+                    break;
+                case 'sort':
+                    const sorts = ['date_desc', 'date_asc', 'color'];
+                    const currentSortIndex = sorts.indexOf(settings.sort);
+                    settings.sort = sorts[(currentSortIndex + 1) % sorts.length];
+                    storage.saveSettings(settings);
+                    renderNotes();
+                    break;
+                case 'password':
+                    openPasswordModal('Set New Master Password', newPassword => {
+                        if (newPassword) {
+                            settings.masterPassword = newPassword;
+                            storage.saveSettings(settings);
+                            alert('Master password set successfully.');
+                        } else {
+                            alert('Password cannot be empty.');
+                        }
+                    });
+                    break;
+                case 'backup':
+                    handleBackupRestore();
+                    break;
+                case 'delete-all':
+                    if (confirm('DANGER! This will delete ALL notes. This cannot be undone. Are you sure?')) {
+                        notes = [];
+                        storage.saveNotes(notes);
+                        renderNotes();
+                    }
+                    break;
+            }
+            closeSettingsModal();
+        }
+        
+        function handleBackupRestore() {
+            const backups = Object.keys(localStorage)
+                .filter(k => k.startsWith('proNotes-backup-'))
+                .sort()
+                .reverse();
+            
+            const choice = prompt(
+                "Choose an action:\n1. Create New Backup\n" +
+                (backups.length > 0 ? `2. Restore from a Backup (${backups.length} available)` : "")
+            );
+            
+            if (choice === '1') {
+                const timestamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
+                const key = `proNotes-backup-${Date.now()}`;
+                localStorage.setItem(key, JSON.stringify(notes));
+                alert(`Backup created at ${timestamp}`);
+            } else if (choice === '2' && backups.length > 0) {
+                const backupList = backups.map((key, i) => 
+                    `${i + 1}: ${new Date(parseInt(key.split('-')[2])).toLocaleString()}`
+                ).join('\n');
+                
+                const restoreChoice = prompt(`Choose a backup to restore:\n${backupList}`);
+                const index = parseInt(restoreChoice) - 1;
+                
+                if (!isNaN(index) && index >= 0 && index < backups.length) {
+                    if (confirm('Restoring will overwrite all current notes. Continue?')) {
+                        const backupKey = backups[index];
+                        notes = JSON.parse(localStorage.getItem(backupKey));
+                        storage.saveNotes(notes);
+                        renderNotes();
+                        alert('Notes restored successfully.');
+                    }
+                } else {
+                    alert('Invalid selection.');
+                }
+            }
+        }
+        
+        function updateViewLockIcon(isLocked) {
+            viewLockBtn.innerHTML = isLocked ? ICONS.unlock : ICONS.lock;
+        }
+
+        function toggleLockCurrentNote() {
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+
+            if (!settings.masterPassword) {
+                alert('Please set a master password in Settings first.');
+                return;
+            }
+
+            if (note.locked) { // Unlock
+                openPasswordModal('Enter Password to Unlock', password => {
+                    if (password === settings.masterPassword) {
+                        note.locked = false;
+                        storage.saveNotes(notes);
+                        updateViewLockIcon(false);
+                        renderNotes();
+                    } else {
+                        alert('Incorrect password.');
+                    }
+                });
+            } else { // Lock
+                note.locked = true;
+                storage.saveNotes(notes);
+                updateViewLockIcon(true);
+                renderNotes();
+                alert('Note locked.');
+            }
+        }
+
+        // --- Event Listeners ---
+        function setupEventListeners() {
+            // Header
+            searchIcon.addEventListener('click', () => {
+                searchBar.style.display = searchBar.style.display === 'block' ? 'none' : 'block';
+                if (searchBar.style.display === 'block') searchBar.focus();
+            });
+            searchBar.addEventListener('input', renderNotes);
+            viewToggleIcon.addEventListener('click', () => {
+                settings.view = settings.view === 'grid' ? 'list' : 'grid';
+                storage.saveSettings(settings);
+                applySettings();
+            });
+            settingsIcon.addEventListener('click', openSettingsModal);
+
+            // FAB
+            fab.addEventListener('click', () => openNoteModal());
+
+            // Grid
+            notesGrid.addEventListener('click', handleNoteClick);
+
+            // Note Modal
+            noteModal.addEventListener('click', e => {
+                if (e.target === noteModal) closeNoteModal();
+            });
+            colorPaletteContainer.addEventListener('click', e => {
+                if (e.target.classList.contains('color-dot')) {
+                    [...colorPaletteContainer.children].forEach(dot => dot.classList.remove('selected'));
+                    e.target.classList.add('selected');
+                }
+            });
+            saveNoteBtn.addEventListener('click', saveNote);
+            deleteNoteBtn.addEventListener('click', deleteNote);
+
+            // View Modal
+            viewBackBtn.addEventListener('click', closeViewModal);
+            viewEditBtn.addEventListener('click', () => {
+                const note = notes.find(n => n.id === currentNoteId);
+                closeViewModal();
+                openNoteModal(note);
+            });
+            viewShareBtn.addEventListener('click', () => {
+                const note = notes.find(n => n.id === currentNoteId);
+                const text = `*${note.title}*\n\n${note.content}`;
+                const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+                window.open(url, '_blank');
+            });
+            viewCopyBtn.addEventListener('click', () => {
+                const note = notes.find(n => n.id === currentNoteId);
+                const text = `${note.title}\n\n${note.content}`;
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Note copied to clipboard!');
+                });
+            });
+            viewLockBtn.addEventListener('click', toggleLockCurrentNote);
+
+            // Settings Modal
+            settingsModal.addEventListener('click', e => {
+                if (e.target === settingsModal) closeSettingsModal();
+                else handleSettingsAction(e);
+            });
+            
+            // Password Modal
+            passwordModal.addEventListener('click', e => {
+                if (e.target === passwordModal) closePasswordModal();
+            });
+            passwordSubmitBtn.addEventListener('click', () => {
+                if (passwordCallback) {
+                    passwordCallback(passwordInput.value);
+                }
+                closePasswordModal();
+            });
+        }
+        
+        // --- Onboarding Tutorial ---
+        function checkFirstLaunch() {
+            if (!localStorage.getItem('proNotes-firstLaunchDone')) {
+                startTutorial();
+            }
+        }
+        
+        function startTutorial() {
+            // Create a temporary example note
+            const exampleNote = {
+                id: 9999999999999,
+                title: 'Example Note',
+                content: 'This is an example note. You can tap on it to view, edit, or lock it.',
+                color: NOTE_COLORS[3],
+                locked: false
+            };
+            notes.push(exampleNote);
+            renderNotes();
+            
+            let step = 0;
+            const steps = [
+                {
+                    element: '#fab-add-note',
+                    text: "Welcome to ProNotes! Tap this button to create a new note.",
+                    position: { top: 'auto', bottom: '100px', right: '30px' }
+                },
+                {
+                    element: '.note-card',
+                    text: 'Your notes will appear here. Tap a note to open the reader view.',
+                    position: { top: '220px' }
+                },
+                {
+                    element: '#search-icon',
+                    text: 'Use the search icon to find specific notes by title or content.',
+                    position: { top: '80px', right: '90px' }
+                },
+                {
+                    element: '#settings-icon',
+                    text: 'Access settings to change themes, sorting, set a password, and more.',
+                    position: { top: '80px', right: '10px' }
+                },
+                {
+                    element: '#app-title',
+                    text: "You're all set! Enjoy using ProNotes.",
+                    position: { top: '150px' }
+                }
+            ];
+            
+            function showStep() {
+                // Clean up previous highlight
+                document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
+
+                if (step >= steps.length) {
+                    endTutorial();
+                    return;
+                }
+
+                const currentStep = steps[step];
+                const targetElement = document.querySelector(currentStep.element);
+                
+                if (targetElement) {
+                    tutorialOverlay.classList.add('visible');
+                    targetElement.classList.add('tutorial-highlight');
+                    
+                    tutorialText.textContent = currentStep.text;
+                    const targetRect = targetElement.getBoundingClientRect();
+                    const boxRect = tutorialBox.getBoundingClientRect();
+
+                    tutorialBox.style.top = currentStep.position.top || 'auto';
+                    tutorialBox.style.bottom = currentStep.position.bottom || 'auto';
+                    tutorialBox.style.left = currentStep.position.left || `calc(50% - ${boxRect.width / 2}px)`;
+                    tutorialBox.style.right = currentStep.position.right || 'auto';
+                }
+                
+                step++;
+                if (step === steps.length) {
+                    tutorialNextBtn.textContent = 'Finish';
+                }
+            }
+            
+            function endTutorial() {
+                tutorialOverlay.classList.remove('visible');
+                document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
+                
+                // Remove example note
+                notes = notes.filter(n => n.id !== exampleNote.id);
+                storage.saveNotes(notes);
+                renderNotes();
+
+                localStorage.setItem('proNotes-firstLaunchDone', 'true');
+            }
+
+            tutorialNextBtn.addEventListener('click', showStep);
+            showStep();
+        }
+
+        // --- Let's Go! ---
+        init();
+    });
+    </script>
+</body>
+</html>
+<div id="bottom-ad" style="
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 320px;
+  height: 50px;
+  z-index: 999;
+  background: #fff;
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 -2px 6px rgba(0,0,0,0.3);
+">
+  <script type="text/javascript">
+    atOptions = {
+      'key' : '0d8a83165fecf6fd8bc6f483df0948aa',
+      'format' : 'iframe',
+      'height' : 50,
+      'width' : 320,
+      'params' : {}
+    };
+  </script>
+  <script type="text/javascript" src="//www.highperformanceformat.com/0d8a83165fecf6fd8bc6f483df0948aa/invoke.js"></script>
+</div>
+<script type='text/javascript' src='//pl26979080.profitableratecpm.com/d9/7c/6f/d97c6f68c696cc3d4c0a743da58451da.js'></script>
+</div>
+<script type='text/javascript' src='//pl26979034.profitableratecpm.com/c1/80/28/c18028ec03b0420d51013eae59dcce26.js'></script>
+<div id="bottom-ad" style="
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 320px;
+  height: 50px;
+  z-index: 9999;
+  background: #fff;
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 -2px 6px rgba(0,0,0,0.3);
+">
+  <script type="text/javascript">
+    atOptions = {
+      'key' : '0d8a83165fecf6fd8bc6f483df0948aa',
+      'format' : 'iframe',
+      'height' : 50,
+      'width' : 320,
+      'params' : {}
+    };
+  </script>
+  <script type="text/javascript" src="//www.highperformanceformat.com/0d8a83165fecf6fd8bc6f483df0948aa/invoke.js"></script>
+</div>
